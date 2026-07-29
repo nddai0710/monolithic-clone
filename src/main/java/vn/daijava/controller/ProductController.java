@@ -1,0 +1,75 @@
+package vn.daijava.controller;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import vn.daijava.controller.request.ProductCreationRequest;
+import vn.daijava.controller.request.ProductUpdateRequest;
+import vn.daijava.controller.response.ApiResponse;
+import vn.daijava.controller.response.ProductResponse;
+import vn.daijava.service.ProductService;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/products")
+@RequiredArgsConstructor
+public class ProductController {
+
+    private final ProductService productService;
+
+    @PostMapping("/{add}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse createProduct(@Valid @RequestBody ProductCreationRequest request) {
+        ProductResponse response = productService.createProduct(request);
+        return ApiResponse.builder()
+                .status(HttpStatus.CREATED.value())
+                .message("Product created successfully")
+                .data(response)
+                .build();
+    }
+
+    @PutMapping("/{id}")
+    public ApiResponse updateProduct(
+            @PathVariable Long id,
+            @Valid @RequestBody ProductUpdateRequest request) {
+        ProductResponse response = productService.updateProduct(id, request);
+        return ApiResponse.builder()
+                .status(HttpStatus.ACCEPTED.value())
+                .message("Product updated successfully")
+                .data(response)
+                .build();
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse getProductById(@PathVariable Long id) {
+        ProductResponse response = productService.getProductById(id);
+        return ApiResponse.builder()
+                .status(HttpStatus.OK.value())
+                .message("Product found")
+                .data(response)
+                .build();
+    }
+
+    @GetMapping
+    public ApiResponse getAllProducts() {
+        List<ProductResponse> responses = productService.getAllProducts();
+        return ApiResponse.builder()
+                .status(HttpStatus.OK.value())
+                .message("Products list")
+                .data(responses)
+                .build();
+    }
+
+    @DeleteMapping("/{id}")
+    public ApiResponse deleteProduct(@PathVariable Long id) {
+        // LƯU Ý: Phải có dòng gọi Service này thì DB mới thực sự bị xóa (bên CategoryController của bạn đang bị thiếu)
+        productService.deleteProduct(id);
+
+        return ApiResponse.builder()
+                .status(HttpStatus.RESET_CONTENT.value())
+                .message("Product deleted successfully")
+                .build();
+    }
+}

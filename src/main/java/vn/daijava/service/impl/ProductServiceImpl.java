@@ -1,0 +1,117 @@
+package vn.daijava.service.impl;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.daijava.controller.request.ProductCreationRequest;
+import vn.daijava.controller.request.ProductUpdateRequest;
+import vn.daijava.controller.response.ProductResponse;
+import vn.daijava.exception.InvalidDataException;
+import vn.daijava.exception.ResourceNotFoundException;
+import vn.daijava.model.ProductEntity;
+import vn.daijava.model.CategoryEntity;
+import vn.daijava.common.UserStatus;
+import vn.daijava.repository.CategoryRepository;
+import vn.daijava.repository.ProductRepository;
+import vn.daijava.service.ProductService;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class ProductServiceImpl implements ProductService {
+
+    private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
+
+    @Override
+    @Transactional
+    public ProductResponse createProduct(ProductCreationRequest request) {
+        log.info("Creating new product with name: {}", request.getName());
+
+        if (productRepository.existsByName(request.getName())) {
+            throw new InvalidDataException("Product name already exists");
+        }
+
+        CategoryEntity category = categoryRepository.findById(Long.valueOf(request.getCategoryId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + request.getCategoryId()));
+
+        ProductEntity entity = ProductEntity.builder()
+                .name(request.getName())
+                .description(request.getDescription())
+                .price(request.getPrice())
+                .quantity(request.getQuantity())
+                .status(UserStatus.ACTIVE) // Đổi số 1 thành Enum chuẩn
+                .category(category) // Gắn Category vào Product
+                .build();
+
+        ProductEntity savedEntity = productRepository.save(entity);
+        return mapToResponse(savedEntity);
+    }
+
+    @Override
+    @Transactional
+    public ProductResponse updateProduct(Long id, ProductUpdateRequest request) {
+        log.info("Updating product with id: {}", id);
+
+        ProductEntity entity = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+
+        if (request.getName() != null && !request.getName().equals(entity.getName())) {
+            if (productRepository.existsByName(request.getName())) {
+                throw new InvalidDataException("Product name already exists");
+            }
+            entity.setName(request.getName());
+        }
+
+        if (request.getDescription() != null) entity.setDescription(request.getDescription());
+        if (request.getPrice() != null) entity.setPrice(request.getPrice());
+        if (request.getQuantity() != null) entity.setQuantity(request.getQuantity());
+        if (request.getStatus() != null) entity.setStatus(request.getStatus());
+
+        return mapToResponse(productRepository.save(entity));
+    }
+
+    @Override
+    public ProductResponse getProductById(Long id) {
+        ProductEntity entity = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+        return mapToResponse(entity);
+    }
+
+    @Override
+    public List<ProductResponse> getAllProducts() {
+        return productRepository.findAll().stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public void deleteProduct(Long id) {
+        log.info("Deleting product with id: {}", id);
+        if (!productRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Product not found with id: " + id);
+        }
+        productRepository.deleteById(id);
+    }
+
+    // Tái sử dụng việc mapping nội bộ, nếu dự án có dùng MapStruct thì có thể thay thế
+    private ProductResponse mapToResponse(ProductEntity entity) {
+        return ProductResponse.builder()
+                .id((Long) entity.getId())
+                .name(entity.getName())
+                .description(entity.getDescription())
+                .price(entity.getPrice())
+                .quantity(entity.getQuantity())
+                .status(entity.getStatus())
+                .categoryId(entity.getCategory() != null ? (Long) entity.getCategory().getId() : null)
+                .categoryName(entity.getCategory() != null ? entity.getCategory().getName() : null)
+                //.createdAt(entity.getCreatedAt()) // Mở comment nếu AbstractEntity có field này
+                //.updatedAt(entity.getUpdatedAt()) // Mở comment nếu AbstractEntity có field này
+                .build();
+    }
+}
