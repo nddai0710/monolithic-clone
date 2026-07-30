@@ -2,6 +2,10 @@ package vn.daijava.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,6 +13,8 @@ import vn.daijava.common.UserStatus;
 import vn.daijava.common.UserType;
 import vn.daijava.controller.request.UserCreationRequest;
 import vn.daijava.controller.request.UserUpdateRequest;
+import vn.daijava.controller.response.PageResponse;
+import vn.daijava.controller.response.ProductResponse;
 import vn.daijava.controller.response.UserResponse;
 import vn.daijava.exception.InvalidDataException;
 import vn.daijava.exception.ResourceNotFoundException;
@@ -86,11 +92,24 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public List<UserResponse> getAllUsers() {
-        return userRepository.findAll()
+    public PageResponse<UserResponse> getAllUsers(int page, int size) {
+        log.info("Fetching all users with page: {}, size: {}", page, size);
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+
+        Page<UserEntity> userPage = userRepository.findAll(pageable);
+
+        List<UserResponse> userResponses = userPage.getContent()
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
+
+        return PageResponse.<UserResponse>builder()
+                .currentPage(userPage.getNumber())
+                .totalPages(userPage.getTotalPages())
+                .totalElements(userPage.getTotalElements())
+                .data(userResponses)
+                .build();
     }
 
     @Override

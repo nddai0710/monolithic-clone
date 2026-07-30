@@ -2,11 +2,17 @@ package vn.daijava.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.daijava.controller.response.CategoryResponse;
 import vn.daijava.controller.request.CategoryCreationRequest;
 import vn.daijava.controller.request.CategoryUpdateRequest;
+import vn.daijava.controller.response.PageResponse;
+import vn.daijava.controller.response.ProductResponse;
 import vn.daijava.exception.InvalidDataException;
 import vn.daijava.exception.ResourceNotFoundException;
 import vn.daijava.model.CategoryEntity;
@@ -70,10 +76,24 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
-    public List<CategoryResponse> getAllCategories() {
-        return categoryRepository.findAll().stream()
+    public PageResponse<CategoryResponse> getAllCategorys(int page, int size) {
+
+        log.info("Fetching all categories");
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+
+        Page<CategoryEntity> categoryPage = categoryRepository.findAll(pageable);
+
+        List<CategoryResponse> categoryResponse = categoryPage.getContent()
+                .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
+
+        return PageResponse.<CategoryResponse>builder()
+                .currentPage(categoryPage.getNumber())
+                .totalPages(categoryPage.getTotalPages())
+                .totalElements(categoryPage.getTotalElements())
+                .data(categoryResponse)
+                .build();
     }
 
     @Override

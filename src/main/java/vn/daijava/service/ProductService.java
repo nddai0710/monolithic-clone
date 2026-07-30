@@ -2,9 +2,8 @@ package vn.daijava.service;
 
 import vn.daijava.controller.request.ProductCreationRequest;
 import vn.daijava.controller.request.ProductUpdateRequest;
+import vn.daijava.controller.response.PageResponse;
 import vn.daijava.controller.response.ProductResponse;
-
-import java.util.List;
 
 public interface ProductService {
 
@@ -18,7 +17,7 @@ public interface ProductService {
     ProductResponse getProductById(Long id);
 
     // Lấy danh sách tất cả sản phẩm
-    List<ProductResponse> getAllProducts();
+    PageResponse<ProductResponse> getAllProducts(int page, int size);
 
     // Xóa một sản phẩm theo ID
     void deleteProduct(Long id);

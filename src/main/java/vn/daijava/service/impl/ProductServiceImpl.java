@@ -2,10 +2,15 @@ package vn.daijava.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.daijava.controller.request.ProductCreationRequest;
 import vn.daijava.controller.request.ProductUpdateRequest;
+import vn.daijava.controller.response.PageResponse;
 import vn.daijava.controller.response.ProductResponse;
 import vn.daijava.exception.InvalidDataException;
 import vn.daijava.exception.ResourceNotFoundException;
@@ -83,10 +88,24 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public List<ProductResponse> getAllProducts() {
-        return productRepository.findAll().stream()
+    public PageResponse<ProductResponse> getAllProducts(int page, int size) {
+        log.info("Fetching products page: {}, size: {}", page, size);
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+
+        Page<ProductEntity> productPage = productRepository.findAll(pageable);
+
+        List<ProductResponse> productResponses = productPage.getContent()
+                .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
+
+        return PageResponse.<ProductResponse>builder()
+                .currentPage(productPage.getNumber())
+                .totalPages(productPage.getTotalPages())
+                .totalElements(productPage.getTotalElements())
+                .data(productResponses)
+                .build();
     }
 
     @Override

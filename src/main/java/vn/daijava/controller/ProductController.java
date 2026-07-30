@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import vn.daijava.controller.request.ProductCreationRequest;
 import vn.daijava.controller.request.ProductUpdateRequest;
 import vn.daijava.controller.response.ApiResponse;
+import vn.daijava.controller.response.PageResponse;
 import vn.daijava.controller.response.ProductResponse;
 import vn.daijava.service.ProductService;
 
@@ -53,12 +54,13 @@ public class ProductController {
     }
 
     @GetMapping
-    public ApiResponse getAllProducts() {
-        List<ProductResponse> responses = productService.getAllProducts();
+    public ApiResponse getAllProducts(@RequestParam(defaultValue = "0") int page,
+                                      @RequestParam(defaultValue = "10") int size) {
+        PageResponse<ProductResponse> response = productService.getAllProducts(page, size);
         return ApiResponse.builder()
                 .status(HttpStatus.OK.value())
                 .message("Products list")
-                .data(responses)
+                .data(response)
                 .build();
     }
 

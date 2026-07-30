@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.*;
 import vn.daijava.controller.request.UserCreationRequest;
 import vn.daijava.controller.request.UserUpdateRequest;
 import vn.daijava.controller.response.ApiResponse;
+import vn.daijava.controller.response.PageResponse;
+import vn.daijava.controller.response.ProductResponse;
 import vn.daijava.controller.response.UserResponse;
 import vn.daijava.service.UserService;
 
@@ -52,12 +54,13 @@ public class UserController {
     }
 
     @GetMapping
-    public ApiResponse getAllUsers() {
-        List<UserResponse> responses = userService.getAllUsers();
+    public ApiResponse getAllUsers(@RequestParam(defaultValue = "0") int page,
+                                      @RequestParam(defaultValue = "10") int size) {
+        PageResponse<UserResponse> response = userService.getAllUsers(page, size);
         return ApiResponse.builder()
                 .status(HttpStatus.OK.value())
                 .message("Users list")
-                .data(responses)
+                .data(response)
                 .build();
     }
 

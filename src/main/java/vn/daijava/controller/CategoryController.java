@@ -8,6 +8,8 @@ import vn.daijava.controller.response.ApiResponse;
 import vn.daijava.controller.response.CategoryResponse;
 import vn.daijava.controller.request.CategoryCreationRequest;
 import vn.daijava.controller.request.CategoryUpdateRequest;
+import vn.daijava.controller.response.PageResponse;
+import vn.daijava.controller.response.ProductResponse;
 import vn.daijava.service.CategoryService;
 
 import java.util.List;
@@ -52,12 +54,13 @@ public class CategoryController {
     }
 
     @GetMapping
-    public ApiResponse getAllCategories(){
-        List<CategoryResponse> responses = categoryService.getAllCategories();
+    public ApiResponse getAllCategorys(@RequestParam(defaultValue = "0") int page,
+                                      @RequestParam(defaultValue = "10") int size) {
+        PageResponse<CategoryResponse> response = categoryService.getAllCategorys(page, size);
         return ApiResponse.builder()
                 .status(HttpStatus.OK.value())
-                .message("Categories list")
-                .data(responses)
+                .message("Categorys list")
+                .data(response)
                 .build();
     }
 
