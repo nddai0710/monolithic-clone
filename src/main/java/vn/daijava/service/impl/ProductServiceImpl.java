@@ -2,12 +2,16 @@ package vn.daijava.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import vn.daijava.controller.request.ProductCreationRequest;
 import vn.daijava.controller.request.ProductUpdateRequest;
 import vn.daijava.controller.response.PageResponse;
@@ -19,6 +23,7 @@ import vn.daijava.model.CategoryEntity;
 import vn.daijava.common.UserStatus;
 import vn.daijava.repository.CategoryRepository;
 import vn.daijava.repository.ProductRepository;
+import vn.daijava.service.FileUploadService;
 import vn.daijava.service.ProductService;
 
 import java.util.List;
@@ -31,9 +36,11 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final FileUploadService fileUploadService;
 
     @Override
     @Transactional
+    @CacheEvict(value = "products_page", allEntries = true)
     public ProductResponse createProduct(ProductCreationRequest request) {
         log.info("Creating new product with name: {}", request.getName());
 
@@ -41,7 +48,7 @@ public class ProductServiceImpl implements ProductService {
             throw new InvalidDataException("Product name already exists");
         }
 
-        CategoryEntity category = categoryRepository.findById(Long.valueOf(request.getCategoryId()))
+        CategoryEntity category = categoryRepository.findById(request.getCategoryId().longValue())
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + request.getCategoryId()));
 
         ProductEntity entity = ProductEntity.builder()
@@ -59,6 +66,10 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "product_detail", key = "#id"),
+            @CacheEvict(value = "products_page", allEntries = true)
+    })
     public ProductResponse updateProduct(Long id, ProductUpdateRequest request) {
         log.info("Updating product with id: {}", id);
 
@@ -81,13 +92,16 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Cacheable(value = "product_detail", key = "#id")
     public ProductResponse getProductById(Long id) {
+        log.info("Fetching product detail from DB for ID: {}", id);
         ProductEntity entity = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
         return mapToResponse(entity);
     }
 
     @Override
+    @Cacheable(value = "products_page", key = "#page + '-' + #size")
     public PageResponse<ProductResponse> getAllProducts(int page, int size) {
         log.info("Fetching products page: {}, size: {}", page, size);
 
@@ -110,12 +124,28 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "product_detail", key = "#id"),
+            @CacheEvict(value = "products_page", allEntries = true)
+    })
     public void deleteProduct(Long id) {
         log.info("Deleting product with id: {}", id);
         if (!productRepository.existsById(id)) {
             throw new ResourceNotFoundException("Product not found with id: " + id);
         }
         productRepository.deleteById(id);
+    }
+
+    @Override
+    public ProductEntity uploadImage(Long productId, MultipartFile file) throws Exception {
+        ProductEntity product = productRepository.findById(productId)
+                .orElseThrow(() -> new RuntimeException("Product not found with id: " + productId));
+
+        String imageUrl = fileUploadService.uploadFile(file);
+
+        product.setImageUrl(imageUrl);
+
+        return productRepository.save(product);
     }
 
     // Tái sử dụng việc mapping nội bộ, nếu dự án có dùng MapStruct thì có thể thay thế

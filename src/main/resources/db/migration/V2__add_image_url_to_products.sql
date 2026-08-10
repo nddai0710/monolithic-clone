@@ -1,0 +1,1 @@
+ALTER TABLE tbl_products ADD COLUMN image_url VARCHAR(500);

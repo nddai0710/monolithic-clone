@@ -2,20 +2,25 @@ package vn.daijava.controller.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.Setter;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import lombok.*;
 import vn.daijava.common.UserStatus;
 
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 @JsonPropertyOrder({"id", "name", "price", "quantity", "categoryId", "categoryName", "description", "status"})
 @JsonInclude(JsonInclude.Include.NON_NULL) // Ẩn createdAt, updatedAt nếu chúng bị null
-public class ProductResponse {
+@JsonTypeInfo(use = JsonTypeInfo.Id.CLASS, property = "@class")
+public class ProductResponse implements Serializable {
+
+    private static final long serialVersionUID = 1L;
     private Long id;
     private String name;
     private String description;

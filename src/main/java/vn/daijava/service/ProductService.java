@@ -1,9 +1,11 @@
 package vn.daijava.service;
 
+import org.springframework.web.multipart.MultipartFile;
 import vn.daijava.controller.request.ProductCreationRequest;
 import vn.daijava.controller.request.ProductUpdateRequest;
 import vn.daijava.controller.response.PageResponse;
 import vn.daijava.controller.response.ProductResponse;
+import vn.daijava.model.ProductEntity;
 
 public interface ProductService {
 
@@ -21,4 +23,6 @@ public interface ProductService {
 
     // Xóa một sản phẩm theo ID
     void deleteProduct(Long id);
+
+    ProductEntity uploadImage(Long productId, MultipartFile file) throws Exception;
 }

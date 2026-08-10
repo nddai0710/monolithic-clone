@@ -1,8 +1,8 @@
 package vn.daijava.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.daijava.common.OrderStatus;
@@ -39,10 +39,11 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public OrderResponse checkout(CheckoutRequest request) {
-        log.info("Proccessing checkout for user: {}", request.getUserId());
+        String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        log.info("Processing checkout for user: {}", currentUsername);
 
-        UserEntity user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("User Not Found with Id: " + request.getUserId()));
+        UserEntity user = userRepository.findByUsername(currentUsername)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         OrderEntity order = OrderEntity.builder()
                 .user(user)

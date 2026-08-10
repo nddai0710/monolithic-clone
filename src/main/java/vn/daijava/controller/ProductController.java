@@ -3,12 +3,16 @@ package vn.daijava.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import vn.daijava.controller.request.ProductCreationRequest;
 import vn.daijava.controller.request.ProductUpdateRequest;
 import vn.daijava.controller.response.ApiResponse;
 import vn.daijava.controller.response.PageResponse;
 import vn.daijava.controller.response.ProductResponse;
+import vn.daijava.model.ProductEntity;
 import vn.daijava.service.ProductService;
 
 import java.util.List;
@@ -73,5 +77,17 @@ public class ProductController {
                 .status(HttpStatus.RESET_CONTENT.value())
                 .message("Product deleted successfully")
                 .build();
+    }
+
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadProductImage(
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file) {
+        try{
+            ProductEntity updatedProduct = productService.uploadImage(id, file);
+            return ResponseEntity.ok(updatedProduct);
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body("" + e.getMessage());
+        }
     }
 }

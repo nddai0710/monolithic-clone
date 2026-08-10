@@ -30,6 +30,9 @@ public class ProductEntity extends AbstractEntity<Long> {
     @Column(name = "status")
     private UserStatus status; // Có thể dùng Enum tương tự UserStatus
 
+    @Column(name = "image_url")
+    private String imageUrl;
+
     /**
      * @ManyToOne: Nhiều sản phẩm (Many) thuộc về một danh mục (One).
      * fetch = FetchType.LAZY: Kỹ thuật TỐI QUAN TRỌNG giúp tránh lỗi N+1 Query.

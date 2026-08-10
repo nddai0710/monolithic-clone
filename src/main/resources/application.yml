@@ -5,8 +5,29 @@ spring:
   application:
     name: monolithic
   profiles:
-#    active: dev
-      active: @spring.profiles.active@
+    active: dev
+#    active: @spring.profiles.active@
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  servlet:
+    multipart:
+      max-file-size: 10MB      # Kích thước tối đa cho 1 file ảnh (để 10MB là xài thoải mái)
+      max-request-size: 50MB   # Kích thước tối đa cho toàn bộ 1 lần gửi request
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ndangdai1412@gmail.com # Thay bằng Gmail của bạn
+    password: gxmmuyuohiigcaqn # Dán 16 ký tự Mật khẩu ứng dụng vào đây
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 management:
   endpoints:
@@ -18,3 +39,22 @@ logging:
   level:
     root: INFO
     web: INFO
+    org.flywaydb: DEBUG
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+openapi:
+  service:
+    api-docs: monolithic-clone
+    server: http://localhost:${server.port}
+    title: Monolithic Clone
+    version: 1.0.0
+
+cloudinary:
+  cloud-name: m2pkhnob
+  api-key: 656919966724615
+  api-secret: KV4nNeS7R580Xk3q9fUutGoVLpU

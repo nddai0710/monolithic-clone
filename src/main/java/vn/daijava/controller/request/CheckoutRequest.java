@@ -13,8 +13,8 @@ import java.util.List;
 @Setter
 public class CheckoutRequest {
 
-    @NotNull(message = "User ID is required")
-    private Long userId;
+//    @NotNull(message = "User ID is required")
+//    private Long userId;
 
     @NotBlank(message = "Shipping address is required")
     private String shippingAddress;
